@@ -50,7 +50,7 @@ export default function RobloxChallenge() {
   const minShots = proof.minScreenshots || 2;
   const minExplanation = proof.minExplanation || 200;
 
-  const nextSlug = result?.nextChallengeSlug || challenge.nextChallengeSlug;
+  const nextSlug = result?.nextChallenge?.slug || challenge.nextChallengeSlug;
 
   function onPlaceChange(event) {
     const file = event.target.files?.[0];
@@ -369,10 +369,10 @@ export default function RobloxChallenge() {
                   <div className="lab-checks" style={{ marginTop: 14 }}>
                     {checks.map((check) => (
                       <div
-                        key={`${check.id || check.label}-${check.ok ? 'ok' : 'ko'}`}
-                        className={`lab-check ${check.ok ? 'lab-check--ok' : 'lab-check--ko'}`}
+                        key={`${check.id || check.label}-${check.passed ? 'ok' : 'ko'}`}
+                        className={`lab-check ${check.passed ? 'lab-check--ok' : 'lab-check--ko'}`}
                       >
-                        <Icon name={check.ok ? 'check' : 'close'} size={14} />
+                        <Icon name={check.passed ? 'check' : 'close'} size={14} />
                         <div>
                           <div>{check.label}</div>
                           {check.detail && (
