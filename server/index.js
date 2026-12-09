@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { db, publicUser } from './db.js';
 import { planFeatures, premiumPlans } from './content.js';
+import { robloxBodyParser, robloxRouter } from './roblox/routes.js';
 import {
   attachUser,
   clearSessionCookie,
@@ -28,6 +29,8 @@ const PORT = Number(process.env.PORT) || 3000;
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+// Le fichier de place Roblox dépasse la limite JSON globale : analyseur dédié.
+app.use('/api/roblox/tracks', robloxBodyParser);
 app.use(express.json({ limit: '64kb' }));
 
 /* --------------------------------------------------------------- hardening */
@@ -73,6 +76,8 @@ app.use((req, res, next) => {
 });
 
 app.use(attachUser);
+
+app.use('/api/roblox', robloxRouter);
 
 /* ------------------------------------------------------------------- helpers */
 
