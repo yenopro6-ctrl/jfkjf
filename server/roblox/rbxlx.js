@@ -227,7 +227,13 @@ function collectInstances(tree) {
   const instances = [];
   const walk = (node, parentClass, parentPath) => {
     for (const child of node.children) {
-      if (child.tag !== 'Item') continue;
+      // Le document .rbxlx enveloppe les instances dans <roblox> : on descend
+      // dans tout conteneur non-Item au lieu de l'ignorer.
+      if (child.tag !== 'Item') {
+        walk(child, parentClass, parentPath);
+        if (instances.length > MAX_INSTANCES) return;
+        continue;
+      }
       const className = child.attrs.class || 'Instance';
       const props = propertiesOf(child);
       const name = typeof props.Name === 'string' && props.Name ? props.Name : className;
