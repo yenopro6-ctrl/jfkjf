@@ -105,6 +105,43 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id, created_at);
 `);
 
+db.exec(`
+CREATE TABLE IF NOT EXISTS roblox_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  track_slug TEXT NOT NULL,
+  challenge_slug TEXT NOT NULL,
+  status TEXT NOT NULL,
+  score INTEGER NOT NULL DEFAULT 0,
+  max_score INTEGER NOT NULL DEFAULT 0,
+  xp INTEGER NOT NULL DEFAULT 0,
+  fingerprint TEXT,
+  script_hashes TEXT NOT NULL DEFAULT '[]',
+  lua_hash TEXT,
+  stats TEXT NOT NULL DEFAULT '{}',
+  checks TEXT NOT NULL DEFAULT '[]',
+  blockers TEXT NOT NULL DEFAULT '[]',
+  explanation TEXT,
+  place_name TEXT,
+  place_bytes INTEGER NOT NULL DEFAULT 0,
+  screenshots INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_roblox_sub_user ON roblox_submissions(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_roblox_sub_fingerprint ON roblox_submissions(fingerprint);
+
+CREATE TABLE IF NOT EXISTS roblox_progress (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  challenge_key TEXT NOT NULL,
+  track_slug TEXT NOT NULL,
+  challenge_slug TEXT NOT NULL,
+  xp INTEGER NOT NULL DEFAULT 0,
+  validated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, challenge_key)
+);
+CREATE INDEX IF NOT EXISTS idx_roblox_progress_user ON roblox_progress(user_id);
+`);
+
 /** Insère / met à jour le catalogue sans perdre la progression des membres. */
 function seed() {
   const upsertCourse = db.prepare(`
