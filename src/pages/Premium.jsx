@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { ErrorPanel, Icon, Loader, useAsync, useDocumentTitle } from '../ui.jsx';
+import PaymentDialog from '../payments/PaymentDialog.jsx';
+import { formatDate, openPortal } from '../payments/portal.js';
 
 const FAQ = [
   {
     q: 'Quand mon abonnement sera-t-il activé ?',
-    a: 'Les paiements en ligne sont en préparation. Votre demande est enregistrée avec l’offre choisie et sera activée en priorité dès l’ouverture du paiement sécurisé.',
+    a: 'Immédiatement après la confirmation du paiement par Stripe. Vous recevez une page de confirmation et votre accès Premium s’active automatiquement.',
   },
   {
     q: 'Puis-je annuler à tout moment ?',
@@ -25,37 +27,39 @@ export default function Premium() {
   const { data, loading, error, reload } = useAsync(
     async () => {
       const plans = await api.plans();
-      if (!user) return { ...plans, subscription: null };
+      const billing = await api.billingStatus();
+      if (!user) return { ...plans, subscription: null, billing };
       const subscription = await api.subscription();
-      return { ...plans, subscription: subscription.subscription };
+      return { ...plans, subscription: subscription.subscription, billing };
     },
     [user?.id],
   );
 
-  const [requesting, setRequesting] = useState('');
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
+  const [dialogPlan, setDialogPlan] = useState(null);
+  const [portalBusy, setPortalBusy] = useState(false);
 
-  async function choose(planId) {
+  const closeDialog = useCallback(() => setDialogPlan(null), []);
+
+  function openCheckout(planId) {
     if (!user) {
       window.location.assign('/inscription');
       return;
     }
     setProblem('');
     setNotice('');
-    setRequesting(planId);
+    setDialogPlan(planId);
+  }
+
+  async function manageSubscription() {
+    setProblem('');
+    setPortalBusy(true);
     try {
-      const response = await api.requestPremium(planId);
-      setNotice(
-        response.alreadyPending
-          ? 'Votre demande est déjà enregistrée. Nous vous contacterons dès l’ouverture des paiements.'
-          : 'Demande enregistrée. Votre accès Premium sera activé dès l’ouverture des paiements sécurisés.',
-      );
-      await reload();
-    } catch (requestError) {
-      setProblem(requestError.message);
-    } finally {
-      setRequesting('');
+      await openPortal();
+    } catch (portalError) {
+      setProblem(portalError.message);
+      setPortalBusy(false);
     }
   }
 
@@ -79,8 +83,11 @@ export default function Premium() {
     );
   }
 
-  const { plans, features, subscription } = data;
-  const isPremium = user?.plan === 'premium';
+  const { plans, features, subscription, billing } = data;
+  const displayPlans = billing?.plans?.length ? billing.plans : plans;
+  const membership = billing?.membership || null;
+  const isPremium = user?.plan === 'premium' || Boolean(membership?.active);
+  const renewalDate = formatDate(membership?.currentPeriodEnd);
   const pendingPlan = subscription?.status === 'pending'
     ? plans.find((plan) => plan.id === subscription.plan)
     : null;
@@ -100,6 +107,24 @@ export default function Premium() {
               Débloquez Roblox, Unreal Engine, le design graphique et la 3D, avec des projets guidés et des
               ressources téléchargeables.
             </p>
+            {!isPremium && (
+              <div style={{ marginTop: 22 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() =>
+                    openCheckout(displayPlans.find((plan) => plan.highlight)?.id || displayPlans[0]?.id)
+                  }
+                >
+                  Passer à Premium <Icon name="arrow" size={16} />
+                </button>
+                {billing && !billing.enabled && (
+                  <p className="tiny muted" style={{ marginTop: 10 }}>
+                    {billing.reasonLabel} Aucun débit ne peut avoir lieu pour le moment.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {isPremium && (
@@ -112,6 +137,54 @@ export default function Premium() {
             <div className="alert alert--info" style={{ marginTop: 24 }}>
               <Icon name="clock" size={16} /> Demande <strong>{pendingPlan.name}</strong> (
               {pendingPlan.price} {pendingPlan.period}) enregistrée. Activation dès l’ouverture des paiements.
+            </div>
+          )}
+
+          {membership && membership.status !== 'none' && (
+            <div className={`card membership${membership.active ? ' membership--active' : ''}`} style={{ marginTop: 24 }}>
+              <div className="row row--between" style={{ flexWrap: 'wrap', gap: 14 }}>
+                <div>
+                  <span className="membership__label">
+                    {membership.active ? 'Abonnement Premium actif' : 'Abonnement Premium'}
+                  </span>
+                  <p className="membership__plan">
+                    {membership.plan === 'yearly'
+                      ? 'Offre annuelle'
+                      : membership.plan === 'monthly'
+                        ? 'Offre mensuelle'
+                        : 'Offre Premium'}
+                    {membership.priceLabel ? ` — ${membership.priceLabel}` : ''}
+                  </p>
+                  <p className="small muted" style={{ marginTop: 6 }}>
+                    {membership.active
+                      ? membership.cancelAtPeriodEnd
+                        ? `Résiliation programmée : l’accès Premium se termine le ${renewalDate || 'à la fin de la période en cours'}.`
+                        : `Prochain renouvellement le ${renewalDate || 'date communiquée par Stripe'}.`
+                      : membership.status === 'past_due'
+                        ? 'Le dernier paiement a été refusé. Mettez à jour votre moyen de paiement pour retrouver l’accès Premium.'
+                        : membership.status === 'canceled'
+                          ? 'Abonnement résilié. Vous pouvez vous réabonner à tout moment.'
+                          : 'Aucun paiement confirmé pour le moment.'}
+                  </p>
+                </div>
+                <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                  {membership.canManage && (
+                    <button type="button" className="btn btn--ghost" onClick={manageSubscription} disabled={portalBusy}>
+                      {portalBusy ? 'Ouverture…' : 'Gérer mon abonnement'}
+                    </button>
+                  )}
+                  {!membership.active && (
+                    <button type="button" className="btn" onClick={() => openCheckout(membership.plan || 'monthly')}>
+                      {membership.status === 'past_due' ? 'Réessayer le paiement' : 'Passer à Premium'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {membership.status === 'past_due' && (
+                <p className="tiny muted" style={{ marginTop: 10 }}>
+                  Aucun accès Premium n’est accordé tant que le prestataire n’a pas confirmé un paiement.
+                </p>
+              )}
             </div>
           )}
 
@@ -136,7 +209,7 @@ export default function Premium() {
               </Link>
             </div>
 
-            {plans.map((plan) => (
+            {displayPlans.map((plan) => (
               <div className={`plan${plan.highlight ? ' plan--featured' : ''}`} key={plan.id}>
                 {plan.highlight && <span className="plan__flag">Le plus choisi</span>}
                 <span className="plan__name">{plan.name}</span>
@@ -157,16 +230,10 @@ export default function Premium() {
                 <button
                   type="button"
                   className="btn btn--block"
-                  onClick={() => choose(plan.id)}
-                  disabled={isPremium || Boolean(pendingPlan) || requesting === plan.id}
+                  onClick={() => openCheckout(plan.id)}
+                  disabled={isPremium}
                 >
-                  {isPremium
-                    ? 'Déjà membre Premium'
-                    : pendingPlan
-                      ? 'Demande enregistrée'
-                      : requesting === plan.id
-                        ? 'Enregistrement…'
-                        : `Choisir ${plan.name.toLowerCase()}`}
+                  {isPremium ? 'Déjà membre Premium' : `Passer à Premium — ${plan.name.toLowerCase()}`}
                 </button>
               </div>
             ))}
@@ -227,6 +294,13 @@ export default function Premium() {
           </div>
         </div>
       </section>
+
+      <PaymentDialog
+        open={Boolean(dialogPlan)}
+        status={billing}
+        initialPlan={dialogPlan || 'monthly'}
+        onClose={closeDialog}
+      />
     </div>
   );
 }

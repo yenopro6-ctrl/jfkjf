@@ -11,6 +11,8 @@ import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Profile from './pages/Profile.jsx';
 import Premium from './pages/Premium.jsx';
+import PremiumSuccess from './pages/PremiumSuccess.jsx';
+import PremiumCancel from './pages/PremiumCancel.jsx';
 import RobloxLab from './pages/RobloxLab.jsx';
 import RobloxTrack from './pages/RobloxTrack.jsx';
 import RobloxChallenge from './pages/RobloxChallenge.jsx';
@@ -44,6 +46,8 @@ export default function App() {
           <Route path="/espace" element={<Dashboard />} />
           <Route path="/profil" element={<Profile />} />
           <Route path="/premium" element={<Premium />} />
+          <Route path="/premium/merci" element={<PremiumSuccess />} />
+          <Route path="/premium/annule" element={<PremiumCancel />} />
           <Route path="/roblox" element={<RobloxLab />} />
           <Route path="/roblox/:trackSlug" element={<RobloxTrack />} />
           <Route path="/roblox/:trackSlug/:challengeSlug" element={<RobloxChallenge />} />
