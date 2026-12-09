@@ -156,7 +156,7 @@ async function main() {
   check('cours Premium marqué verrouillé', lockedLesson.json?.course?.locked === true);
   const lockedId = lockedLesson.json?.modules?.[0]?.lessons?.[0]?.id;
   const denied = await call(`/api/lessons/${lockedId}`);
-  check('contenu Premium refusé côté API', denied.status === 403 && denied.json?.error === 'premium_required');
+  check('contenu Premium refusé côté API', denied.status === 403 && denied.json?.error === 'premium_requis');
 
   const quiz = await call(`/api/quizzes/${python.json?.quiz?.id}`);
   const questions = quiz.json?.quiz?.questions || [];
@@ -171,7 +171,10 @@ async function main() {
   });
   check(
     'quiz corrigé et enregistré',
-    attempt.status === 201 && typeof attempt.json?.score === 'number' && Array.isArray(attempt.json?.corrections),
+    attempt.status === 200 &&
+      typeof attempt.json?.score === 'number' &&
+      Array.isArray(attempt.json?.corrections) &&
+      attempt.json.corrections.length === questions.length,
   );
   const best = await call(`/api/quizzes/${python.json?.quiz?.id}`);
   check('meilleur score conservé', best.json?.quiz?.best?.attempts >= 1);
