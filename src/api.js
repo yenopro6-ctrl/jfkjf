@@ -43,6 +43,47 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+/**
+ * Variante pour les soumissions de projets : un refus pédagogique (422) contient
+ * le détail des objectifs non remplis et doit être affiché, pas jeté.
+ */
+async function requestPayload(path, { method = 'GET', body } = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: 'include',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError('Connexion au serveur impossible. Vérifiez votre réseau.', 0, 'network');
+  }
+
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!response.ok && !(response.status === 422 && data)) {
+    const message =
+      data?.message ||
+      (response.status === 401
+        ? 'Connectez-vous pour continuer.'
+        : response.status === 403
+          ? data?.message || 'Ce défi est verrouillé : validez le défi précédent.'
+          : 'Une erreur est survenue.');
+    throw new ApiError(message, response.status, data?.error || 'erreur');
+  }
+
+  return { status: response.status, data };
+}
+
 export const api = {
   me: () => request('/api/auth/me'),
   register: (payload) => request('/api/auth/register', { method: 'POST', body: payload }),
@@ -64,4 +105,15 @@ export const api = {
   subscription: () => request('/api/subscription'),
   requestPremium: (plan) => request('/api/subscription', { method: 'POST', body: { plan } }),
   plans: () => request('/api/plans'),
+  robloxOverview: () => request('/api/roblox/overview'),
+  robloxTrack: (slug) => request(`/api/roblox/tracks/${encodeURIComponent(slug)}`),
+  robloxChallenge: (trackSlug, challengeSlug) =>
+    request(
+      `/api/roblox/tracks/${encodeURIComponent(trackSlug)}/challenges/${encodeURIComponent(challengeSlug)}`,
+    ),
+  robloxSubmit: (trackSlug, challengeSlug, payload) =>
+    requestPayload(
+      `/api/roblox/tracks/${encodeURIComponent(trackSlug)}/challenges/${encodeURIComponent(challengeSlug)}/submit`,
+      { method: 'POST', body: payload },
+    ),
 };

@@ -66,6 +66,7 @@ export function Logo({ compact = false }) {
 
 const LINKS = [
   { to: '/cours', label: 'Catalogue' },
+  { to: '/roblox', label: 'Roblox Lab' },
   { to: '/premium', label: 'Premium' },
 ];
 

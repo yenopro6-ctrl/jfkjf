@@ -11,6 +11,9 @@ import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Profile from './pages/Profile.jsx';
 import Premium from './pages/Premium.jsx';
+import RobloxLab from './pages/RobloxLab.jsx';
+import RobloxTrack from './pages/RobloxTrack.jsx';
+import RobloxChallenge from './pages/RobloxChallenge.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 function ScrollToTop() {
@@ -41,6 +44,9 @@ export default function App() {
           <Route path="/espace" element={<Dashboard />} />
           <Route path="/profil" element={<Profile />} />
           <Route path="/premium" element={<Premium />} />
+          <Route path="/roblox" element={<RobloxLab />} />
+          <Route path="/roblox/:trackSlug" element={<RobloxTrack />} />
+          <Route path="/roblox/:trackSlug/:challengeSlug" element={<RobloxChallenge />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
