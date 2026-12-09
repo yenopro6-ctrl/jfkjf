@@ -834,7 +834,7 @@ export const robloxTracks = [
     accent: 'green',
     icon: 'shield',
     starter: 'survie-base',
-    isPremium: true,
+    isPremium: false,
     challenges: [
       {
         slug: 'survie-carte',
@@ -1050,7 +1050,7 @@ export const robloxTracks = [
     accent: 'slate',
     icon: 'star',
     starter: 'jeu-base',
-    isPremium: true,
+    isPremium: false,
     challenges: [
       {
         slug: 'complet-menu',
