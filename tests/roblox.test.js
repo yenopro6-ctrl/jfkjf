@@ -123,6 +123,7 @@ const LUA_SNIPPETS = [
   'inventory.wood = 0',
   'inventory.stone = 0',
   'panneau.Visible = not panneau.Visible',
+  'cash:GetPropertyChangedSignal("Value"):Connect(function() end)',
 ];
 
 /**
