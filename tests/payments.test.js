@@ -196,6 +196,24 @@ function checkoutCompleted(userId, sessionId = 'cs_test_paid', paymentStatus = '
   };
 }
 
+function subscriptionUpdated(userId) {
+  return {
+    id: `evt_period_${userId}`,
+    type: 'customer.subscription.updated',
+    data: {
+      object: {
+        id: 'sub_test_1',
+        object: 'subscription',
+        status: 'active',
+        customer: 'cus_test_1',
+        current_period_end: periodEnd,
+        cancel_at_period_end: false,
+        metadata: { userId: String(userId), plan: 'monthly' },
+      },
+    },
+  };
+}
+
 function invoiceFailed(userId) {
   return {
     id: `evt_failed_${userId}`,
@@ -296,11 +314,26 @@ try {
 
   const activeStatus = await client.call('/api/billing/status');
   check(
-    'abonnement actif avec date de renouvellement',
-    activeStatus.json?.membership?.status === 'active' && Boolean(activeStatus.json?.membership?.currentPeriodEnd),
+    'abonnement actif et renouvelable',
+    activeStatus.json?.membership?.status === 'active' && activeStatus.json?.membership?.renewable === true,
     JSON.stringify(activeStatus.json?.membership),
   );
   check('gestion d’abonnement accessible', activeStatus.json?.membership?.canManage === true);
+
+  // La session Checkout ne porte pas la période : Stripe envoie ensuite
+  // customer.subscription.updated avec la date de renouvellement réelle.
+  const periodEvent = await postWebhook(enabled.base, subscriptionUpdated(userId));
+  check(
+    'renouvellement confirmé par le prestataire',
+    periodEvent.status === 200 && periodEvent.json?.outcome === 'premium_actif',
+    JSON.stringify(periodEvent.json),
+  );
+  const dated = await client.call('/api/billing/status');
+  check(
+    'date de renouvellement issue de Stripe',
+    Boolean(dated.json?.membership?.currentPeriodEnd),
+    JSON.stringify(dated.json?.membership),
+  );
 
   const replay = await postWebhook(enabled.base, checkoutCompleted(userId, 'cs_test_ok'));
   check('rejeu du même événement ignoré (idempotence)', replay.status === 200 && replay.json?.duplicate === true);
