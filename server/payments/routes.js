@@ -191,7 +191,7 @@ export function applyStripeEvent(event) {
 
 /* ------------------------------------------------------------------- webhook */
 
-paymentsRouter.post('/billing/webhook', (req, res) => {
+paymentsRouter.post('/billing/webhook', async (req, res) => {
   const config = paymentsConfig;
   if (!config.webhookSecret) {
     return res.status(503).json({ error: 'webhook_non_configure' });
@@ -220,6 +220,26 @@ paymentsRouter.post('/billing/webhook', (req, res) => {
 
   try {
     const result = applyStripeEvent(event);
+
+    /*
+     * La session Checkout ne transporte pas la date de renouvellement. On la
+     * demande à Stripe (donnée réelle du prestataire) ; en cas d'échec on
+     * laisse la valeur vide plutôt que d'inventer une date.
+     */
+    if (result.outcome === 'premium_active' && result.userId && paymentsConfig.enabled) {
+      const membership = getMembership(result.userId);
+      if (membership && !membership.current_period_end && membership.stripe_subscription_id) {
+        try {
+          const subscription = await retrieveSubscription({
+            config: paymentsConfig,
+            subscriptionId: membership.stripe_subscription_id,
+          });
+          applySubscription(subscription, 'sync_periode');
+        } catch (error) {
+          console.warn('[billing] date de renouvellement différée:', error.message);
+        }
+      }
+    }
     db.prepare('UPDATE billing_events SET outcome = ?, user_id = ? WHERE stripe_event_id = ?').run(
       result.outcome,
       result.userId ?? null,
