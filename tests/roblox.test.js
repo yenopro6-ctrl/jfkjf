@@ -95,7 +95,61 @@ const LUA_SNIPPETS = [
   'local sauvegarde = {}',
   'sauvegarde.niveau = 1',
   'player:Kick("partie terminée")',
+  'local root = character:FindFirstChild("HumanoidRootPart")',
+  'humanoid:TakeDamage(25)',
+  'humanoid.Health = humanoid.Health - 10',
+  'local info = TweenInfo.new(1, Enum.EasingStyle.Quad)',
+  'local copie = modele:Clone()',
+  'local ok, erreur = pcall(function() end)',
+  'local strength = Instance.new("NumberValue")',
+  'strength.Name = "Strength"',
+  'local rebirths = Instance.new("IntValue")',
+  'rebirths.Name = "Rebirths"',
+  'character:PivotTo(CFrame.new(0, 5, 0))',
+  'part.CFrame = CFrame.new(0, 12, 0)',
+  'local Lighting = game:GetService("Lighting")',
+  'Lighting.ClockTime = 14',
+  'remote:FireServer(valeur)',
+  'remote:FireAllClients(valeur)',
+  'remote:FireClient(player, valeur)',
+  'local shop = Instance.new("ScreenGui")',
+  'shop.Name = "Shop"',
+  'local play = Instance.new("TextButton")',
+  'play.Name = "Play"',
 ];
+
+/**
+ * Noms acceptés par un objectif namePattern : on essaie le nom d'exemple, ses
+ * variantes numérotées, puis les littéraux du motif (ex. ^(Play|Shop)$).
+ */
+function namesForObjective(objective) {
+  const regex = new RegExp(objective.pattern, 'i');
+  const sample = objective.sampleName || '';
+  const candidates = [];
+  if (sample) candidates.push(sample);
+  for (let index = 1; index <= 40; index += 1) {
+    candidates.push(`${sample.replace(/\d+$/, '')}${index}`);
+  }
+  const literals = objective.pattern
+    .replace(/^\^|\$$/g, '')
+    .replace(/[()]/g, '')
+    .split('|');
+  for (const literal of literals) {
+    const cleaned = literal.replace(/\\/g, '').trim();
+    if (cleaned) candidates.push(cleaned);
+  }
+
+  const names = [];
+  for (const candidate of candidates) {
+    if (names.length >= objective.min) break;
+    if (!candidate || names.includes(candidate)) continue;
+    if (regex.test(candidate)) names.push(candidate);
+  }
+  if (names.length < objective.min) {
+    throw new Error(`Impossible de nommer ${objective.min} objet(s) selon ${objective.pattern}`);
+  }
+  return names;
+}
 
 function firstMatchingSnippet(pattern) {
   let regex;
@@ -142,17 +196,8 @@ function buildPlaceXml(challenge) {
 
   for (const objective of challenge.objectives) {
     if (objective.type === 'namePattern') {
-      const sample = objective.sampleName || 'Element1';
-      const regex = new RegExp(objective.pattern, 'i');
-      for (let index = 1; index <= objective.min; index += 1) {
-        const name = /\d+$/.test(sample)
-          ? sample.replace(/\d+$/, String(index))
-          : `${sample}${index}`;
-        if (!regex.test(name)) {
-          throw new Error(`Nom généré « ${name} » non conforme au motif ${objective.pattern}`);
-        }
-        add('Part', name, cframe(index * 3, index * 2, 6));
-      }
+      const names = namesForObjective(objective);
+      names.forEach((name, index) => add('Part', name, cframe(index * 3, index * 2, 6)));
     }
     if (objective.type === 'classCount' || objective.type === 'uiElements') {
       for (let index = 1; index <= objective.min; index += 1) {
@@ -255,10 +300,13 @@ function validSubmission(challenge) {
     challenge,
     placeXml: buildPlaceXml(challenge),
     luaCode: buildLua(challenge),
-    screenshots: [
-      { name: 'studio-1.png', data: fakeScreenshot(`${challenge.slug}-a`) },
-      { name: 'studio-2.png', data: fakeScreenshot(`${challenge.slug}-b`) },
-    ],
+    screenshots: Array.from(
+      { length: Math.min(Math.max(challenge.proof?.minScreenshots ?? 2, 2), proofRules.maxScreenshots) },
+      (_, index) => ({
+        name: `studio-${index + 1}.png`,
+        data: fakeScreenshot(`${challenge.slug}-${index}`),
+      }),
+    ),
     explanation: buildExplanation(challenge),
     evidence: {
       starterXml: buildStarterPlace(challenge.starter),
@@ -318,7 +366,7 @@ function testValidator() {
   const importXml = buildPlaceXml(first).replace(
     '<Item class="Workspace"',
     `<Item class="Script" referent="RBXIMP"><Properties><string name="Name">Import</string>` +
-      `<ProtectedString name="Source">${esc('local modele = game:GetService("InsertService"):LoadAsset(1234)')}</ProtectedString>` +
+      `<ProtectedString name="Source">${esc('local modele = InsertService:LoadAsset(1234)')}</ProtectedString>` +
       '</Properties></Item><Item class="Workspace"',
   );
   const importResult = evaluateSubmission({
