@@ -1,0 +1,28 @@
+{
+  "name": "nox-academy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NOX ACADEMY — plateforme éducative premium (Python, HTML, CSS, JavaScript, Roblox, Unreal Engine, design graphique, 3D)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "server": "node server/index.js",
+    "test": "node tests/api.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.19"
+  }
+}
