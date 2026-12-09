@@ -2117,3 +2117,343 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------- paiements */
+
+.pay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+  animation: pay-fade 160ms ease-out;
+}
+
+.pay-dialog {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(88vh, 780px);
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #e8ecf3;
+  box-shadow: 0 32px 80px -28px rgba(15, 23, 42, 0.45);
+  padding: 26px 26px 22px;
+  animation: pay-rise 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pay-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.pay-dialog__head h2 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  margin: 6px 0 0;
+  letter-spacing: -0.02em;
+}
+
+.pay-dialog__close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid #e8ecf3;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.pay-dialog__close:hover {
+  background: #f6f8fc;
+  color: #0f172a;
+}
+
+.pay-plans {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 18px;
+}
+
+.pay-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid #e8ecf3;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.pay-plan:hover {
+  border-color: #c7d2e4;
+}
+
+.pay-plan[aria-pressed='true'] {
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+}
+
+.pay-plan__name {
+  font-weight: 600;
+  font-size: 0.98rem;
+  color: #0f172a;
+}
+
+.pay-plan__price {
+  margin-left: auto;
+  font-weight: 650;
+  font-size: 1.05rem;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.pay-plan__period {
+  font-weight: 500;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.pay-plan__note {
+  display: block;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.pay-plan__flag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0f172a;
+  background: #eef2f9;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.pay-summary {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f7f9fc;
+  border: 1px solid #eef2f7;
+  margin-bottom: 16px;
+}
+
+.pay-summary__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.pay-summary__row strong {
+  color: #0f172a;
+}
+
+.pay-methods {
+  margin-bottom: 16px;
+}
+
+.pay-methods__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pay-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #e8ecf3;
+  background: #fff;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.pay-secure {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f4f8f4;
+  border: 1px solid #dcecdd;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #2f5d38;
+  margin-bottom: 16px;
+}
+
+.pay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.membership {
+  border-radius: 18px;
+  border: 1px solid #e8ecf3;
+}
+
+.membership--active {
+  border-color: #cfe6d4;
+  background: linear-gradient(180deg, #f7fbf8 0%, #ffffff 70%);
+}
+
+.membership__label {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.membership__plan {
+  margin: 6px 0 0;
+  font-weight: 650;
+  font-size: 1.05rem;
+  color: #0f172a;
+}
+
+.receipt {
+  max-width: 620px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 34px 26px;
+  border-radius: 22px;
+  border: 1px solid #e8ecf3;
+  background: #fff;
+  box-shadow: 0 24px 60px -34px rgba(15, 23, 42, 0.35);
+}
+
+.receipt__icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.receipt__icon--ok {
+  background: #eaf6ec;
+  color: #2f7d43;
+}
+
+.receipt__icon--wait {
+  background: #eef2f9;
+  color: #475569;
+}
+
+.receipt__icon--error {
+  background: #fdeeee;
+  color: #b42318;
+}
+
+.receipt__title {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+  color: #0f172a;
+}
+
+.receipt__list {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  margin: 22px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receipt__list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f4f9;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.receipt__list li:last-child {
+  border-bottom: 0;
+}
+
+.receipt__list strong {
+  color: #0f172a;
+}
+
+.receipt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+@keyframes pay-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pay-rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .pay-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .pay-dialog {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0;
+    padding: 22px 18px 20px;
+  }
+
+  .pay-actions {
+    justify-content: stretch;
+  }
+
+  .pay-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  .receipt {
+    padding: 26px 18px;
+  }
+}
