@@ -116,6 +116,13 @@ const LUA_SNIPPETS = [
   'shop.Name = "Shop"',
   'local play = Instance.new("TextButton")',
   'play.Name = "Play"',
+  'Players.PlayerRemoving:Connect(function(player) end)',
+  'local cash = Instance.new("NumberValue")',
+  'cash.Name = "Cash"',
+  'cash.Value = 0',
+  'inventory.wood = 0',
+  'inventory.stone = 0',
+  'panneau.Visible = not panneau.Visible',
 ];
 
 /**
