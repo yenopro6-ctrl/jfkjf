@@ -6,7 +6,7 @@ RUN apk upgrade --no-cache && apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package*.json ./
 # better-sqlite3 se compile ici si aucun binaire préconstruit n'est disponible pour musl.
-RUN npm install
+RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
